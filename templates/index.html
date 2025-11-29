@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aadhaar Deep Analysis - Karza API</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <span>Aadhaar Deep Analysis</span>
+            </div>
+            <p class="subtitle">Powered by Karza API</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Step 1: Enter Aadhaar -->
+            <section id="step-1" class="step-section active">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="step-indicator">
+                            <span class="step-number">1</span>
+                            <span class="step-title">Enter Aadhaar Number</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="api-key">
+                                <i class="fas fa-key"></i> Karza API Key
+                            </label>
+                            <input type="password" id="api-key" placeholder="Enter your Karza API key" autocomplete="off">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="aadhaar-input">
+                                <i class="fas fa-id-card"></i> Aadhaar Number (12 digits)
+                            </label>
+                            <input type="text" id="aadhaar-input" placeholder="Enter 12-digit Aadhaar number" maxlength="14" autocomplete="off">
+                            <div class="validation-status" id="validation-status">
+                                <span id="format-status"></span>
+                                <span id="verhoeff-status"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="consent-box">
+                            <input type="checkbox" id="consent-check">
+                            <label for="consent-check">
+                                I consent to verify my Aadhaar details with UIDAI
+                            </label>
+                        </div>
+                        
+                        <button id="generate-otp-btn" class="btn btn-primary" disabled>
+                            <i class="fas fa-paper-plane"></i> Generate OTP
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Enter OTP -->
+            <section id="step-2" class="step-section">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="step-indicator">
+                            <span class="step-number">2</span>
+                            <span class="step-title">Verify OTP</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="otp-info">
+                            <i class="fas fa-mobile-alt"></i>
+                            <p>OTP sent to your UIDAI registered mobile number</p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="otp-input">
+                                <i class="fas fa-lock"></i> Enter 6-digit OTP
+                            </label>
+                            <div class="otp-inputs">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="0">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="1">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="2">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="3">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="4">
+                                <input type="text" class="otp-digit" maxlength="1" data-index="5">
+                            </div>
+                            <input type="hidden" id="otp-input">
+                        </div>
+                        
+                        <div class="btn-group">
+                            <button id="back-btn" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back
+                            </button>
+                            <button id="verify-otp-btn" class="btn btn-primary" disabled>
+                                <i class="fas fa-check-circle"></i> Verify & Analyze
+                            </button>
+                        </div>
+                        
+                        <div class="resend-otp">
+                            <span id="timer">Resend OTP in <span id="countdown">30</span>s</span>
+                            <button id="resend-btn" class="btn-link" disabled>Resend OTP</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 3: Results -->
+            <section id="step-3" class="step-section">
+                <div class="results-container">
+                    <!-- Quality Score Card -->
+                    <div class="card score-card">
+                        <div class="quality-score">
+                            <div class="score-circle">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="score-bg" cx="50" cy="50" r="45"></circle>
+                                    <circle class="score-progress" cx="50" cy="50" r="45" id="score-circle"></circle>
+                                </svg>
+                                <div class="score-value">
+                                    <span id="quality-score">0</span>
+                                    <small>%</small>
+                                </div>
+                            </div>
+                            <h3>Data Quality Score</h3>
+                        </div>
+                    </div>
+
+                    <!-- Personal Info Card -->
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <i class="fas fa-user"></i>
+                            <h3>Personal Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="photo-section">
+                                <div class="photo-placeholder" id="photo-container">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>Full Name</label>
+                                    <span id="result-name">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Date of Birth</label>
+                                    <span id="result-dob">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Age</label>
+                                    <span id="result-age">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Gender</label>
+                                    <span id="result-gender">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Care Of</label>
+                                    <span id="result-careof">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Relationship</label>
+                                    <span id="result-relationship">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aadhaar Card -->
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <i class="fas fa-id-card"></i>
+                            <h3>Aadhaar Details</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="aadhaar-display">
+                                <div class="aadhaar-number" id="result-aadhaar-masked">XXXX-XXXX-XXXX</div>
+                                <div class="aadhaar-full" id="result-aadhaar-full">Full Number Hidden</div>
+                            </div>
+                            <div class="validation-badges">
+                                <div class="badge" id="badge-format">
+                                    <i class="fas fa-check"></i> Format Valid
+                                </div>
+                                <div class="badge" id="badge-verhoeff">
+                                    <i class="fas fa-check"></i> Verhoeff Valid
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Address Card -->
+                    <div class="card info-card address-card">
+                        <div class="card-header">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Address Analysis</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="full-address" id="result-full-address">-</div>
+                            
+                            <div class="address-grid">
+                                <div class="info-item">
+                                    <label>House/Building</label>
+                                    <span id="result-house">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Street</label>
+                                    <span id="result-street">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Landmark</label>
+                                    <span id="result-landmark">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Village/Town/City</label>
+                                    <span id="result-vtc">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Post Office</label>
+                                    <span id="result-po">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>District</label>
+                                    <span id="result-district">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>State</label>
+                                    <span id="result-state">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Pincode</label>
+                                    <span id="result-pincode">-</span>
+                                </div>
+                            </div>
+                            
+                            <div class="address-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-compass"></i>
+                                    <span>Region: <strong id="result-region">-</strong></span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-city"></i>
+                                    <span>Type: <strong id="result-addr-type">-</strong></span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-chart-pie"></i>
+                                    <span>Completeness: <strong id="result-completeness">-</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mobile & Email Card -->
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <i class="fas fa-mobile-alt"></i>
+                            <h3>Mobile & Email Status</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="status-grid">
+                                <div class="status-item">
+                                    <div class="status-icon" id="mobile-status-icon">
+                                        <i class="fas fa-mobile-alt"></i>
+                                    </div>
+                                    <div class="status-info">
+                                        <label>Mobile</label>
+                                        <span id="result-mobile-status">Not Linked</span>
+                                    </div>
+                                </div>
+                                <div class="status-item">
+                                    <div class="status-icon" id="email-status-icon">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <div class="status-info">
+                                        <label>Email</label>
+                                        <span id="result-email-status">Not Linked</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                        <button id="new-verification-btn" class="btn btn-primary">
+                            <i class="fas fa-redo"></i> New Verification
+                        </button>
+                        <button id="download-btn" class="btn btn-secondary">
+                            <i class="fas fa-download"></i> Download Report
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loader">
+                <div class="spinner"></div>
+                <p id="loading-text">Processing...</p>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast">
+            <i class="toast-icon fas fa-info-circle"></i>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
